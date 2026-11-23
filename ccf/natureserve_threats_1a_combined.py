@@ -4,6 +4,7 @@ import csv
 import json
 import logging
 import os
+import random
 import textwrap
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -36,6 +37,11 @@ def classify_threats(args: argparse.Namespace) -> None:
     in_data = pd.read_csv(args.in_csv, dtype=str, usecols=nt.IN_COLUMNS)
     in_data = in_data.fillna("").to_dict("records")
     in_data = [t for t in in_data if t.get("Scientific Name")]
+    ######################### DELETE ME #############################################
+    random.seed(92346)
+    in_data = in_data[2000:]
+    in_data = random.shuffle(in_data)
+    #################################################################################
     in_data = in_data[: args.limit]
     out_mode = "w"
     already_read = set()

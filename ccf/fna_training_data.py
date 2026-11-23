@@ -17,7 +17,7 @@ from tqdm import tqdm
 PIPELINE = pipeline.build()
 
 
-def main(args):
+def main(args) -> None:
     log.started()
 
     pages = sorted(args.html_dir.glob("*.html"))
@@ -139,7 +139,7 @@ def vocab_hits(doc, trait: str) -> str:
     return value
 
 
-def plants(_key, text, rec: TraitExtractor):
+def plants(_key, text, rec: TraitExtractor) -> None:
     doc = PIPELINE(text)
     rec.deciduousness = vocab_hits(doc, "leaf_duration")
 
@@ -147,7 +147,7 @@ def plants(_key, text, rec: TraitExtractor):
     rec.plant_height = get_size_dim(size, text, "length")
 
 
-def leaves(_key, text, rec: TraitExtractor):
+def leaves(_key, text, rec: TraitExtractor) -> None:
     doc = PIPELINE(text)
 
     rec.leaf_shape = vocab_hits(doc, "shape")
@@ -159,7 +159,7 @@ def leaves(_key, text, rec: TraitExtractor):
     rec.leaf_thickness = get_size_dim(size, text, "thickness")
 
 
-def seeds(_key, text, rec: TraitExtractor):
+def seeds(_key, text, rec: TraitExtractor) -> None:
     doc = PIPELINE(text)
     size = get_size_trait(doc, "seed_size", "seed")
 
@@ -167,7 +167,7 @@ def seeds(_key, text, rec: TraitExtractor):
     rec.seed_width = get_size_dim(size, text, "width")
 
 
-def fruits(key, text, rec: TraitExtractor):
+def fruits(key, text, rec: TraitExtractor) -> None:
     key_doc = PIPELINE(key)
     doc = PIPELINE(text)
     key_type = vocab_hits(key_doc, "fruit_type")
@@ -183,17 +183,17 @@ def fruits(key, text, rec: TraitExtractor):
     rec.fruit_width = get_size_dim(size, text, "width")
 
 
-def phenology(info, rec: TraitExtractor):
+def phenology(info, rec: TraitExtractor) -> None:
     value = info.get("Phenology", "")
     value = re.sub(r"[.]$", "", value)
     rec.phenology = value
 
 
-def habitat(info, rec: TraitExtractor):
+def habitat(info, rec: TraitExtractor) -> None:
     rec.habitat = info.get("Habitat", "")
 
 
-def elevation(info, rec: TraitExtractor):
+def elevation(info, rec: TraitExtractor) -> None:
     text = info.get("Elevation", "")
     doc = PIPELINE(text)
     size = get_size_trait(doc, "", "")

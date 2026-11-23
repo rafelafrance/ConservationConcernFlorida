@@ -1,9 +1,13 @@
 import json
 import random
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import dspy
 import Levenshtein
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
 
 PROMPT = """
     What is the plant size,
@@ -63,7 +67,9 @@ def read_examples(example_json: Path) -> list[dspy.Example]:
     return examples
 
 
-def split_examples(examples: list[dspy.Example], train_split: float, dev_split: float):
+def split_examples(
+    examples: list[dspy.Example], train_split: float, dev_split: float
+) -> dict:
     random.shuffle(examples)
 
     total = len(examples)
@@ -79,7 +85,7 @@ def split_examples(examples: list[dspy.Example], train_split: float, dev_split: 
     return dataset
 
 
-def score_prediction(example: dspy.Example, prediction: dspy.Prediction, trace=None):
+def score_prediction(example: dspy.Example, prediction: dspy.Prediction) -> float:
     """Score predictions from DSPy."""
     total_score: float = 0.0
 

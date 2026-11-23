@@ -16,7 +16,7 @@ FRUIT_TYPES = set()
 DURATION = set()
 
 
-def parse_treatment(record, treatment):
+def parse_treatment(record: dict, treatment: dict)-> None:
     used = set()
 
     for key, text in treatment.items():
@@ -26,7 +26,7 @@ def parse_treatment(record, treatment):
                     used.add(func)  # Only parse a trait once
 
 
-def init_record(page):
+def init_record(page: BeautifulSoup) -> dict:
     taxon = page.stem.replace("_", " ")
     taxon = taxon[0].upper() + taxon[1:]
     taxon = clean(taxon).replace("×", "x ")
@@ -34,7 +34,7 @@ def init_record(page):
     return record
 
 
-def find_treatment(soup):
+def find_treatment(soup: BeautifulSoup) -> dict:
     treatment = soup.find("span", class_="statement")
     if not treatment:
         return {}
@@ -49,11 +49,11 @@ def find_treatment(soup):
     return treatment
 
 
-def has_value(dim):
+def has_value(dim: Dimension) -> bool:
     return any(getattr(dim, k) is not None for k in ("min", "low", "high", "max"))
 
 
-def plant_height(_key, text, record):
+def plant_height(_key: str, text: str, record: dict) -> bool:
     size = get_size_trait(text, "", "")
     size = Size.convert_units_to_cm(size)
 
@@ -67,12 +67,12 @@ def plant_height(_key, text, record):
     return has_value(length)
 
 
-def plant_deciduousness(key, text, record):
+def plant_deciduousness(key: str, text: str, record: dict) -> bool:
     record["deciduousness"] = vocab_hits(text, DURATION, key)
     return bool(record["deciduousness"])
 
 
-def leaf_size(_key, text, record):
+def leaf_size(_key: str, text: str, record: dict) -> bool:
     size = get_size_trait(text, "leaf_size", "leaf")
     size = Size.convert_units_to_cm(size)
 
@@ -98,12 +98,12 @@ def leaf_size(_key, text, record):
     return has_value(length) or has_value(width) or has_value(thickness)
 
 
-def leaf_shape(_key, text, record):
+def leaf_shape(_key: str, text: str, record: dict) -> bool:
     record["leaf_shape"] = vocab_hits(text.lower(), SHAPES)
     return bool(record["leaf_shape"])
 
 
-def seed_size(_key, text, record):
+def seed_size(_key: str, text: str, record: dict) -> bool:
     size = get_size_trait(text, "seed_size", "seed")
     size = Size.convert_units_to_cm(size)
 
@@ -129,12 +129,12 @@ def seed_size(_key, text, record):
     return has_value(length) or has_value(width)
 
 
-def fruit_type(key, text, record):
+def fruit_type(key: str, text: str, record: dict) -> bool:
     record["fruit_type"] = vocab_hits(text.lower(), FRUIT_TYPES, key.lower())
     return bool(record["fruit_type"])
 
 
-def fruit_size(_key, text, record):
+def fruit_size(_key: str, text: str, record: dict) -> bool:
     size = get_size_trait(text, "fruit_size", "fruit")
     size = Size.convert_units_to_cm(size)
 
@@ -179,13 +179,13 @@ def get_size_dim(size, dim: str | list[str] = "length") -> Dimension:
     return dim_
 
 
-def vocab_hits(text, vocab, key=None):
+def vocab_hits(text: str, vocab: dict, key: str | None =None) -> str:
     hits = {key: 1} if key and key.lower() in vocab else {}
     hits |= {w: 1 for w in re.split(r"\W+", text) if w.lower() in vocab}
     return " | ".join(hits.keys())
 
 
-def get_info(soup):
+def get_info(soup: BeautifulSoup) -> dict:
     info = soup.find("div", class_="treatment-info")
     if not info:
         return None
@@ -195,21 +195,21 @@ def get_info(soup):
     return info
 
 
-def parse_info(info, record):
+def parse_info(info: dict, record: dict) -> None:
     phenology(info, record)
     habitat(info, record)
     elevation(info, record)
 
 
-def phenology(info, record):
+def phenology(info: dict, record: dict) -> None:
     record["flowering_time"] = info.get("Phenology", "")
 
 
-def habitat(info, record):
+def habitat(info: dict, record: dict) -> None:
     record["habitat"] = info.get("Habitat", "")
 
 
-def elevation(info, record):
+def elevation(info: dict, record: dict) -> None:
     text = info.get("Elevation", "")
     size = get_size_trait(text, "", "")
     elev = get_size_dim(size, "length")
@@ -218,7 +218,7 @@ def elevation(info, record):
     record["elevation_max_m"] = elev.high
 
 
-def get_terms():
+def get_terms() -> tuple:
     shape_file = Path(__file__).parent.parent / "rules" / "terms" / "shape_terms.csv"
     fruit_file = Path(__file__).parent.parent / "rules" / "terms" / "fruit_terms.csv"
     dur_file = Path(__file__).parent.parent / "rules" / "terms" / "leaf_terms.csv"

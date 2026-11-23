@@ -8,7 +8,7 @@ uv run ccf/natureserve_threats_1a_combined.py \
     --prompt prompts/iucn_threats.md \
     --threads 4 \
     --max-tokens 32768 \
-    --limit 2000 \
+    --limit 3000 \
     --log-file data/threats/nature_serve_threats.log
 
     # --out-csv data/threats/threats_nature_serve_"$stamp".csv \

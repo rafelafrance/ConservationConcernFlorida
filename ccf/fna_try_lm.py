@@ -13,7 +13,7 @@ from rich import print as rprint
 # from pprint import pp
 
 
-def main(args):
+def main(args) -> None:
     log.started()
 
     examples = te.read_examples(args.examples_json)

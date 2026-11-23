@@ -1,9 +1,8 @@
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from spacy import registry
-from spacy.language import Language
 from traiter.pipes import add
 from traiter.pylib import const as t_const
 from traiter.pylib import term_util
@@ -12,6 +11,12 @@ from traiter.rules import terms as t_terms
 from traiter.rules.base import Base
 
 from ccf.pylib.dimension import Dimension
+
+if TYPE_CHECKING:
+    from spacy.language import Language
+    from spacy.tokens import Span
+
+
 
 ALL_CSVS = [
     Path(__file__).parent / "terms" / "dimension_terms.csv",
@@ -35,7 +40,7 @@ class Size(Base):
     dims: list[Dimension] = field(default_factory=list)
 
     @classmethod
-    def pipe(cls, nlp: Language):
+    def pipe(cls, nlp: Language) -> None:
         add.term_pipe(nlp, name="size_terms", path=ALL_CSVS)
         # add.debug_tokens(nlp)  # ##########################################
         add.trait_pipe(
@@ -48,11 +53,11 @@ class Size(Base):
         add.cleanup_pipe(nlp, name="size_cleanup")
 
     @property
-    def dimensions(self):
+    def dimensions(self) -> tuple:
         return tuple(d.dim for d in self.dims)
 
     @classmethod
-    def size_patterns(cls):
+    def size_patterns(cls) -> list:
         decoder = {
             "(": {"TEXT": {"IN": t_const.OPEN}},
             ")": {"TEXT": {"IN": t_const.CLOSE}},
@@ -88,7 +93,7 @@ class Size(Base):
         ]
 
     @staticmethod
-    def get_indices(ent, start, end) -> tuple[int, int]:
+    def get_indices(ent: Span, start: int, end: int) -> tuple[int, int]:
         first, last = ent[0], ent[-1]
 
         if start == -1 or first.idx < start:
@@ -101,7 +106,7 @@ class Size(Base):
         return start, end
 
     @classmethod
-    def scan_parts(cls, ent):
+    def scan_parts(cls, ent: Span) -> list:
         dims = [Dimension()]
         start, end = -1, -1
 
@@ -139,24 +144,24 @@ class Size(Base):
         return dims
 
     @staticmethod
-    def fill_units(dims):
+    def fill_units(dims: list) -> None:
         default_units = next((d.units for d in dims if d.units), "cm")
 
         for dim in dims:
-            dim.units = dim.units if dim.units else default_units
+            dim.units = dim.units or default_units
 
     @staticmethod
-    def fill_dimensions(dims):
+    def fill_dimensions(dims: list) -> None:
         used = [d.dim for d in dims if d.dim]
 
         defaults = ["length", "width", "thickness"]
         defaults = [d for d in defaults if d not in used]
 
         for dim in dims:
-            dim.dim = dim.dim if dim.dim else defaults.pop(0)
+            dim.dim = dim.dim or defaults.pop(0)
 
     @classmethod
-    def fill_trait_data(cls, dims, ent):
+    def fill_trait_data(cls, dims: list, ent: Span) -> Size:
         # Build the key and value for the range's: min, low, high, max
         for dim in dims:
             for key in ("min", "low", "high", "max"):
@@ -170,7 +175,7 @@ class Size(Base):
         return trait
 
     @classmethod
-    def convert_units_to_cm(cls, size_trait):
+    def convert_units_to_cm(cls, size_trait: Span) -> Size:
         for dim in size_trait.dims:
             for key in ("min", "low", "high", "max"):
                 value = getattr(dim, key)
@@ -184,7 +189,7 @@ class Size(Base):
         return size_trait
 
     @classmethod
-    def size_match(cls, ent):
+    def size_match(cls, ent: Span) -> Size:
         dims = cls.scan_parts(ent)
         cls.fill_units(dims)
         cls.fill_dimensions(dims)
@@ -192,7 +197,7 @@ class Size(Base):
         return trait
 
     @classmethod
-    def size_high_only_match(cls, ent):
+    def size_high_only_match(cls, ent: Span) -> Size:
         dims = cls.scan_parts(ent)
         cls.fill_units(dims)
         cls.fill_dimensions(dims)
@@ -204,10 +209,10 @@ class Size(Base):
 
 
 @registry.misc("size_match")
-def size_match(ent):
+def size_match(ent: Span) -> Size:
     return Size.size_match(ent)
 
 
 @registry.misc("size_high_only_match")
-def size_high_only_match(ent):
+def size_high_only_match(ent: Span) -> Size:
     return Size.size_high_only_match(ent)

@@ -12,7 +12,7 @@ from bs4 import BeautifulSoup
 from ccf.pylib.fna_parse_treatment import PARSE
 
 
-def main(args):
+def main(args) -> None:
     pages = sorted(args.html_dir.glob("*.html"))
 
     all_keys = defaultdict(list)

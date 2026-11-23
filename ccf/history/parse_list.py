@@ -6,7 +6,7 @@ from pathlib import Path
 from pylib import util
 
 
-def main():
+def main() -> None:
     args = parse_args()
 
     targets = util.get_target_taxa(args.target_taxa_csv)

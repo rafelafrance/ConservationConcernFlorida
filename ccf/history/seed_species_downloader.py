@@ -14,7 +14,7 @@ from selenium.webdriver.common.by import By
 BASE_URL = "https://ser-sid.org"
 
 
-def main(args):
+def main(args) -> None:
     log.started()
 
     targets = get_taxa(args.taxon_csv)
@@ -44,7 +44,7 @@ def main(args):
     log.finished()
 
 
-def search(driver, species: str):
+def search(driver, species: str) -> bool:
     try:
         driver.find_element(By.CSS_SELECTOR, ".text-md").click()
         time.sleep(1)
@@ -59,7 +59,7 @@ def search(driver, species: str):
     return True
 
 
-def download_species(driver, url, path: Path, species: str):
+def download_species(driver, url, path: Path, species: str) -> None:
     try:
         driver.get(url)
         driver.find_element(By.CSS_SELECTOR, ".text-2xl")

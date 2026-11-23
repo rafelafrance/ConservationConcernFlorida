@@ -11,7 +11,7 @@ from pylib import log
 from tqdm import tqdm
 
 
-def main(args):
+def main(args) -> None:
     log.started()
 
     taxa = get_taxa(args.taxon_csv)

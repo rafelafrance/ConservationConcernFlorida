@@ -1,8 +1,11 @@
 from dataclasses import dataclass, field, make_dataclass
+from typing import TYPE_CHECKING
 
-import dspy
 import Levenshtein
 from rich import print as rprint
+
+if TYPE_CHECKING:
+    import dspy
 
 from ccf.pylib.trait_extractor import TRAIT_FIELDS
 
@@ -29,7 +32,9 @@ class TrackScores:
     scores: TraitScores = field(default_factory=TraitScores)  # type: ignore [reportGeneralTypeIssues]
 
     @classmethod
-    def track_scores(cls, *, example: dspy.Example, prediction: dspy.Prediction):
+    def track_scores(
+        cls, *, example: dspy.Example, prediction: dspy.Prediction
+    ) -> float:
         """Save the score results for each trait field."""
         score = cls(family=example.family, taxon=example.taxon)
 

@@ -3,7 +3,7 @@ import re
 import ftfy
 
 
-def clean(text):
+def clean(text: str) -> str:
     text = ftfy.fix_text(text)  # Handle common mojibake
     text = re.sub(r"[–—\-]+", "-", text)
     text = text.replace("±", "+/-")

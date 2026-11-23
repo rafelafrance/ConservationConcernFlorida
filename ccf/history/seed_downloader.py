@@ -21,7 +21,7 @@ BASE_URL = "https://ser-sid.org"
 LEN_SPECIES = 2
 
 
-def main(args):
+def main(args) -> None:
     log.started()
 
     targets = get_taxa(args.taxon_csv)
@@ -54,7 +54,7 @@ def main(args):
     log.finished()
 
 
-def get_seed_data(driver, species: str, path: Path):
+def get_seed_data(driver, species: str, path: Path) -> None:
     try:
         search = WebDriverWait(driver, 5).until(
             ec.presence_of_element_located(By.NAME, "input")
@@ -90,7 +90,7 @@ def get_seed_data(driver, species: str, path: Path):
             f.write(err)
 
 
-def download_species(driver, url, path: Path, species: str):
+def download_species(driver, url, path: Path, species: str) -> None:
     try:
         driver.get(url)
         driver.find_element(By.CSS_SELECTOR, ".text-2xl")
