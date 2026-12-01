@@ -4,7 +4,6 @@ import csv
 import json
 import logging
 import os
-import random
 import textwrap
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -14,7 +13,6 @@ from pathlib import Path
 
 import pandas as pd
 import requests
-from dotenv import load_dotenv
 from requests.exceptions import RequestException
 from tqdm import tqdm
 
@@ -24,7 +22,7 @@ from ccf.pylib import natureserve_threats as nt
 
 @dataclass
 class ModelArgs:
-    model_id: str = "unsloth/gemma-4-31B-it-GGUF"
+    model_id: str = "unsloth/gemma-4-26B-A4B-it-GGUF"
     api_host: str = "http://localhost:9931/v1"
     timeout: int = 300
     threads: int = 4
@@ -37,11 +35,6 @@ def classify_threats(args: argparse.Namespace) -> None:
     in_data = pd.read_csv(args.in_csv, dtype=str, usecols=nt.IN_COLUMNS)
     in_data = in_data.fillna("").to_dict("records")
     in_data = [t for t in in_data if t.get("Scientific Name")]
-    ######################### DELETE ME #############################################
-    random.seed(92346)
-    in_data = in_data[2000:]
-    in_data = random.shuffle(in_data)
-    #################################################################################
     in_data = in_data[: args.limit]
     out_mode = "w"
     already_read = set()
@@ -53,11 +46,20 @@ def classify_threats(args: argparse.Namespace) -> None:
             }
         in_data = [r for r in in_data if r["Scientific Name"] not in already_read]
         out_mode = "a"
+    # ######################### DELETE ME #############################################
+    others = pd.read_csv(args.other_csv)
+    others = others.fillna("").to_dict("records")
+    others = {o["Scientific Name"] for o in others}
+    ######################### ^^^^^^^^^^^^^^ ########################################
     for threat in in_data:
         threat["target"] = (
             "\n\n".join([t for f in nt.FIELDS if (t := threat.get(f))]) or ""
         )
-    in_data = {t["Scientific Name"]: t for t in in_data}
+    ###################### Modified #################################################
+    in_data = {
+        t["Scientific Name"]: t for t in in_data if t["Scientific Name"] in others
+    }
+    ######################### ^^^^^^^^^^^^^^ ########################################
     logging.info(f"Processing {len(in_data)} records")
 
     model_args = ModelArgs(
@@ -88,6 +90,7 @@ def classify_threats(args: argparse.Namespace) -> None:
                     prompt,
                     row["target"],
                     session,
+                    think=args.think,
                 )
                 futures[future] = sci_name
 
@@ -123,6 +126,8 @@ def call_model(
     prompt: nt.Prompt,
     threats: str,
     session: requests.Session,
+    *,
+    think: bool,
 ) -> tuple[dict, str]:
     headers = {
         "Content-Type": "application/json",
@@ -141,7 +146,7 @@ def call_model(
             },
         ],
         "response_format": prompt.json_schema,
-        "chat_template_kwargs": {"enable_thinking": False},
+        "chat_template_kwargs": {"enable_thinking": think},
     }
     if args.max_tokens is not None:
         payload["max_tokens"] = args.max_tokens
@@ -183,6 +188,13 @@ def parse_args() -> argparse.Namespace:
         help="""The CSV file containing the original threats.""",
     )
     arg_parser.add_argument(
+        "--other-csv",
+        type=Path,
+        required=True,
+        metavar="PATH",
+        help="""Get species names from this CSV file.""",
+    )
+    arg_parser.add_argument(
         "--out-csv",
         type=Path,
         required=True,
@@ -201,6 +213,11 @@ def parse_args() -> argparse.Namespace:
         default=model_args.model_id,
         metavar="string",
         help="""Use this language model. (default: %(default)s)""",
+    )
+    arg_parser.add_argument(
+        "--think",
+        action="store_true",
+        help="""Turn on model thinking.""",
     )
     arg_parser.add_argument(
         "--api-host",
@@ -248,5 +265,4 @@ def parse_args() -> argparse.Namespace:
 
 if __name__ == "__main__":
     ARGS = parse_args()
-    load_dotenv()
     classify_threats(ARGS)
