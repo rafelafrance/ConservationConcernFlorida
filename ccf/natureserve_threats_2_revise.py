@@ -23,7 +23,7 @@ from ccf.pylib import natureserve_threats as nt
 
 @dataclass
 class ModelArgs:
-    model_id: str = "unsloth/gemma-4-31B-it-GGUF"
+    model_id: str = "gemma-4-26B-A4B-it-GGUF"
     api_host: str = "http://localhost:9931/v1"
     timeout: int = 300
     threads: int = 4
@@ -65,7 +65,12 @@ def revise_threats(args: argparse.Namespace) -> None:
                     continue
 
                 category_id = call_revise_threat_model(
-                    model_args, row["Scientific Name"], prompt, threat, session
+                    model_args,
+                    row["Scientific Name"],
+                    prompt,
+                    threat,
+                    session,
+                    think=args.think,
                 )
 
                 if not category_id or not isinstance(category_id, (int, float)):
@@ -105,9 +110,7 @@ def read_data(in_csv: Path, threat_csv: Path) -> dict[str, dict]:
     for row in out_rows:
         row["target"] = "\n\n".join([t for f in nt.FIELDS if (t := row.get(f))]) or ""
     out_rows = {
-        r["Scientific Name"]: r
-        for r in out_rows
-        if r["Scientific Name"] in threat_data
+        r["Scientific Name"]: r for r in out_rows if r["Scientific Name"] in threat_data
     }
 
     for sci_name, threats in threat_data.items():
@@ -156,6 +159,8 @@ def call_revise_threat_model(
     prompt: nt.Prompt,
     mention: str,
     session: requests.Session,
+    *,
+    think: bool,
 ) -> int:
     url = f"{args.api_host}/chat/completions"
     headers = {
@@ -171,10 +176,9 @@ def call_revise_threat_model(
                 "content": f"Classify the threat category of this text:\n\n{mention}",
             },
         ],
-        "chat_template_kwargs": {"enable_thinking": False},
+        "chat_template_kwargs": {"enable_thinking": think},
         "response_format": prompt.json_schema,
     }
-
 
     category = 0
     try:
@@ -236,6 +240,11 @@ def parse_args() -> argparse.Namespace:
         default=model_args.model_id,
         metavar="string",
         help="""Use this language model. (default: %(default)s)""",
+    )
+    arg_parser.add_argument(
+        "--think",
+        action="store_true",
+        help="""Turn on model thinking.""",
     )
     arg_parser.add_argument(
         "--api-host",

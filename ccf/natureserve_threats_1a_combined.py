@@ -55,7 +55,7 @@ def classify_threats(args: argparse.Namespace) -> None:
         threat["target"] = (
             "\n\n".join([t for f in nt.FIELDS if (t := threat.get(f))]) or ""
         )
-    ###################### Modified #################################################
+    ###################### Modified ###### The if clause needs to go ################
     in_data = {
         t["Scientific Name"]: t for t in in_data if t["Scientific Name"] in others
     }
@@ -187,13 +187,14 @@ def parse_args() -> argparse.Namespace:
         metavar="PATH",
         help="""The CSV file containing the original threats.""",
     )
+    # ####################### DELETE ME #############################################
     arg_parser.add_argument(
         "--other-csv",
         type=Path,
-        required=True,
         metavar="PATH",
         help="""Get species names from this CSV file.""",
     )
+    # ##################### ^^^^^^^^^^^^^^^^^^^ #####################################
     arg_parser.add_argument(
         "--out-csv",
         type=Path,
