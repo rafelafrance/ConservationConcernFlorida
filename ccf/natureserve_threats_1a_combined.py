@@ -46,20 +46,11 @@ def classify_threats(args: argparse.Namespace) -> None:
             }
         in_data = [r for r in in_data if r["Scientific Name"] not in already_read]
         out_mode = "a"
-    # ######################### DELETE ME #############################################
-    others = pd.read_csv(args.other_csv)
-    others = others.fillna("").to_dict("records")
-    others = {o["Scientific Name"] for o in others}
-    ######################### ^^^^^^^^^^^^^^ ########################################
     for threat in in_data:
         threat["target"] = (
             "\n\n".join([t for f in nt.FIELDS if (t := threat.get(f))]) or ""
         )
-    ###################### Modified ###### The if clause needs to go ################
-    in_data = {
-        t["Scientific Name"]: t for t in in_data if t["Scientific Name"] in others
-    }
-    ######################### ^^^^^^^^^^^^^^ ########################################
+    in_data = {t["Scientific Name"]: t for t in in_data}
     logging.info(f"Processing {len(in_data)} records")
 
     model_args = ModelArgs(
@@ -90,7 +81,6 @@ def classify_threats(args: argparse.Namespace) -> None:
                     prompt,
                     row["target"],
                     session,
-                    think=args.think,
                 )
                 futures[future] = sci_name
 
@@ -126,8 +116,6 @@ def call_model(
     prompt: nt.Prompt,
     threats: str,
     session: requests.Session,
-    *,
-    think: bool,
 ) -> tuple[dict, str]:
     headers = {
         "Content-Type": "application/json",
@@ -146,7 +134,7 @@ def call_model(
             },
         ],
         "response_format": prompt.json_schema,
-        "chat_template_kwargs": {"enable_thinking": think},
+        "chat_template_kwargs": {"enable_thinking": False},
     }
     if args.max_tokens is not None:
         payload["max_tokens"] = args.max_tokens
@@ -187,14 +175,6 @@ def parse_args() -> argparse.Namespace:
         metavar="PATH",
         help="""The CSV file containing the original threats.""",
     )
-    # ####################### DELETE ME #############################################
-    arg_parser.add_argument(
-        "--other-csv",
-        type=Path,
-        metavar="PATH",
-        help="""Get species names from this CSV file.""",
-    )
-    # ##################### ^^^^^^^^^^^^^^^^^^^ #####################################
     arg_parser.add_argument(
         "--out-csv",
         type=Path,
@@ -214,11 +194,6 @@ def parse_args() -> argparse.Namespace:
         default=model_args.model_id,
         metavar="string",
         help="""Use this language model. (default: %(default)s)""",
-    )
-    arg_parser.add_argument(
-        "--think",
-        action="store_true",
-        help="""Turn on model thinking.""",
     )
     arg_parser.add_argument(
         "--api-host",
