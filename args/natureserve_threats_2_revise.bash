@@ -4,8 +4,8 @@ stamp=$(date +%y%m%d)
 
 uv run ccf/natureserve_threats_2_revise.py \
     --in-csv data/threats/nature_serve_26q3a.csv \
-    --threat-csv data/threats/threats_nature_serve_1a_261130_gemma.csv \
-    --out-csv data/threats/threats_nature_serve_2_"$stamp"_gemma4.csv \
+    --threat-csv data/threats/threats_nature_serve_1a_261216_gemma4_instruct.csv \
+    --out-csv data/threats/threats_nature_serve_2_"$stamp"_gemma4_instruct.csv \
     --prompt prompts/iucn_threats_revised.md \
     --threads 4 \
     --log-file data/threats/nature_serve_threats.log

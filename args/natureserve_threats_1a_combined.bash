@@ -7,5 +7,5 @@ uv run ccf/natureserve_threats_1a_combined.py \
     --out-csv data/threats/threats_nature_serve_1a_"$stamp"_gemma4_instruct.csv \
     --prompt prompts/iucn_threats.md \
     --threads 4 \
-    --max-tokens 32768
+    --max-tokens 32768 \
     --log-file data/threats/nature_serve_threats_instruct.log

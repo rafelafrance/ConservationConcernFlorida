@@ -33,7 +33,7 @@ def flag_threats(args: argparse.Namespace) -> None:
 def parse_args() -> argparse.Namespace:
     arg_parser = argparse.ArgumentParser(
         description=textwrap.dedent(
-            """Extract IUCN threat categories from NatureServe threat text."""
+            """Flag IUCN threat categories from NatureServe threat text."""
         ),
     )
     arg_parser.add_argument(
